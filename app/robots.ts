@@ -7,6 +7,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: "/private/",
     },
-    sitemap: "https://surge.com/sitemap.xml",
+    sitemap: "https://yetarikadera.org/sitemap.xml",
   };
 }

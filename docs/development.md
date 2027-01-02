@@ -8,7 +8,7 @@
 2. [Root layout](../app/layout.tsx) imports global CSS, sets the document language to English and paints the textured SVG background. [Locale layout](../app/%5Blang%5D/layout.tsx) adds social metadata, scripts, Noto Serif Ethiopic, MantineProvider and the navbar.
 3. The seven content routes set `dynamic = "force-static"`. Their server pages await `params`, load a dictionary and pass a section to a component. The production build lists the payment pages and API handlers as dynamic.
 4. Client components manage interactions with React state and effects. Profile lists, images and translations ship with the app. There is no CMS, database, user account system or background worker in this repository.
-5. Pages or their sections opt into [the shared footer](../app/shared/footer/footer.tsx). Check existing layout ownership before adding shared elements. The donation and receipt pages already render another navbar inside the layout.
+5. Pages or their sections opt into [the shared footer](../app/shared/footer/footer.tsx). Check existing layout ownership before adding shared elements.
 
 ## Route index
 
@@ -33,7 +33,7 @@ Replace `L` with `en` or `am`. Paths in the last column are relative to [app/[la
 
 [The server-only loader](../app/%5Blang%5D/dictionaries.ts) dynamically imports [English](../app/%5Blang%5D/dictionaries/en.json) or [Amharic](../app/%5Blang%5D/dictionaries/am.json). An unsupported locale or failed import calls `notFound()`. There is no per-key fallback. Missing keys can produce blank UI because many props use `any`. The payment pages bypass this loader.
 
-[The navbar](../app/shared/navbar/navbar.tsx) maintains its own bilingual `navLinks` and flag map. Switching languages replaces the first segment of `usePathname()`. Query parameters are lost, including receipt references. The switcher does not set a locale cookie.
+[The navbar](../app/shared/navbar/navbar.tsx) maintains its own bilingual `navLinks` and flag map. Switching languages replaces the first segment of `usePathname()`. Query parameters are preserved, including receipt references. The switcher does not set a locale cookie.
 
 [proxy.ts](../proxy.ts) contains cookie and Accept-Language negotiation code. The locked Next.js 15.5.12 build does not register it as middleware. In a production smoke test, `/about` returned 404 and `/fr/about` returned HTTP 200 despite the loader's missing-page path. Inspect the rendered result when testing invalid routes. Do not depend on the status alone.
 

@@ -16,7 +16,7 @@ const notoSerifEthiopic = Noto_Serif_Ethiopic({
 
 export const metadata: Metadata = {
   icons: {
-    icon: '/asset/surgelogo.png',
+    icon: '/asset/yalogo.svg',
   },
   title: "Yetarik Adera",
   description: "Yetarik Adera",
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
       },
     ],
     creator: "@yetarikadera",
-    site: "surgecrops.com",
+    site: "yetarikadera.org",
   },
 };
 

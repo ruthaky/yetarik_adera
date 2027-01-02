@@ -1,97 +1,90 @@
 'use client'
 
-import React, { useEffect, useMemo, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
+import { checkPayment, type Receipt } from "@/lib/chapa-checkout"
 import Link from "next/link"
-import { useParams, useSearchParams } from "next/navigation"
-import Navbar from "@/app/shared/navbar/navbar"
+import { useParams, useRouter, useSearchParams } from "next/navigation"
+import { CircleCheck } from "lucide-react"
 import Footer from "@/app/shared/footer/footer"
 import { Button } from "@/components/ui/button"
 
-type ChapaVerifyResponse = {
-  status?: string
-  message?: string
-  data?: {
-    tx_ref?: string
-    amount?: string | number
-    currency?: string
-    status?: string
-    created_at?: string
-    first_name?: string
-    last_name?: string
-    email?: string
-    mobile?: string
-    reference?: string
-  }
-  error?: string
-}
-
-export default function DonateReceiptPage() {
-  const params = useParams<{ lang: string }>()
-  const searchParams = useSearchParams()
-  const txRef = useMemo(
-    () => searchParams.get("tx_ref") || searchParams.get("trx_ref"),
-    [searchParams]
-  )
-
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [verification, setVerification] = useState<ChapaVerifyResponse | null>(null)
+function PaymentResult({ txRef, lang }: { txRef: string | null; lang: string }) {
+  const router = useRouter()
+  const donate = `/${lang}/donate`
+  const am = lang === "am"
+  const [result, setResult] = useState<"checking" | "unknown" | "pending" | Receipt>("checking")
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    const verify = async () => {
-      if (!txRef) {
-        setError("Transaction reference is missing.")
-        setLoading(false)
-        return
+    if (!txRef) return
+    const controller = new AbortController()
+
+    checkPayment(txRef, controller.signal).then(({ outcome, payment }) => {
+      if (controller.signal.aborted) return
+      if (outcome === "failed") {
+        router.replace(`${donate}?payment=failed`)
+      } else {
+        setResult(outcome === "success" ? payment : outcome)
       }
+    })
+    return () => controller.abort()
+  }, [attempt, donate, router, txRef])
 
-      try {
-        const response = await fetch(`/api/chapa/verify?tx_ref=${encodeURIComponent(txRef)}`)
-        const data = await response.json()
+  if (!txRef) {
+    return (
+      <>
+        <h1>{am ? "የክፍያ መለያ ቁጥር አልተገኘም።" : "The payment reference is missing."}</h1>
+        <Link className="underline" href={donate}>{am ? "ወደ ልገሳ ይመለሱ" : "Back to donations"}</Link>
+      </>
+    )
+  }
 
-        if (!response.ok) {
-          setError(data?.error || "Could not verify transaction.")
-        } else {
-          setVerification(data)
-        }
-      } catch {
-        setError("Could not verify transaction.")
-      } finally {
-        setLoading(false)
-      }
-    }
+  if (result === "checking") {
+    return <p role="status">{am ? "ክፍያዎ እየተረጋገጠ ነው…" : "Checking your payment…"}</p>
+  }
 
-    verify()
-  }, [txRef])
-
-  const receipt = verification?.data
-  const status = receipt?.status || verification?.status || "unknown"
+  if (typeof result === "string") {
+    return (
+      <>
+        <h1 className="text-xl font-semibold">
+          {result === "pending"
+            ? (am ? "ክፍያዎ በሂደት ላይ ነው።" : "Your payment is pending")
+            : (am ? "ክፍያዎን ማረጋገጥ አልቻልንም።" : "We couldn’t confirm your payment")}
+        </h1>
+        <p>{am ? "እንደገና ከመክፈልዎ በፊት የክፍያዎን ሁኔታ ያረጋግጡ።" : "Check the payment status before making another donation."}</p>
+        <Button onClick={() => {
+          setResult("checking")
+          setAttempt(value => value + 1)
+        }}>{am ? "እንደገና ያረጋግጡ" : "Check again"}</Button>
+      </>
+    )
+  }
 
   return (
     <>
-      <Navbar />
-      <main className="min-h-screen px-4 py-24 sm:px-6">
-        <div className="mx-auto w-full max-w-2xl rounded-md border border-[#B27C3A] bg-white p-6 sm:p-8">
-          <h1 className="mb-2 text-2xl font-semibold text-black">Donation Complete</h1>
+      <CircleCheck aria-hidden className="mx-auto size-14 text-green-700" />
+      <h1 className="text-2xl font-semibold">{am ? "ክፍያዎ ተሳክቷል" : "Payment successful"}</h1>
+      <p>{am ? "ስለ ልገሳዎ እናመሰግናለን።" : "Thank you for your donation."}</p>
+      <p className="text-xl font-semibold">{result.amount} {result.currency}</p>
+      <p className="break-all text-sm">{am ? "የክፍያ መለያ ቁጥር" : "Payment reference"} · {result.reference || txRef}</p>
+      <Button asChild><Link href={`/${lang}`}>{am ? "ወደ መነሻ ገጽ" : "Back to home"}</Link></Button>
+    </>
+  )
+}
 
-          {!loading && !error && (
-            <div className="space-y-2 text-black">
-              <p><strong>Status:</strong> {status}</p>
-              <p><strong>tx_ref:</strong> {receipt?.tx_ref || txRef || "N/A"}</p>
-              <p><strong>Amount:</strong> {receipt?.amount || "N/A"} {receipt?.currency || ""}</p>
-              <p><strong>Reference:</strong> {receipt?.reference || "N/A"}</p>
-              <p><strong>Name:</strong> {[receipt?.first_name, receipt?.last_name].filter(Boolean).join(" ") || "N/A"}</p>
-              <p><strong>Email:</strong> {receipt?.email || "N/A"}</p>
-              <p><strong>Phone:</strong> {receipt?.mobile || "N/A"}</p>
-              <p><strong>Date:</strong> {receipt?.created_at || "N/A"}</p>
-            </div>
-          )}
+function Receipt() {
+  const { lang } = useParams<{ lang: string }>()
+  const query = useSearchParams()
+  const txRef = query.get("tx_ref") || query.get("trx_ref")
+  return <PaymentResult key={txRef} txRef={txRef} lang={lang} />
+}
 
-          <div className="mt-8">
-            <Link href={`/${params?.lang || "en"}/donate`}>
-              <Button>Go back</Button>
-            </Link>
-          </div>
+export default function DonateReceiptPage() {
+  return (
+    <>
+      <main className="min-h-screen px-4 pt-32 sm:px-6">
+        <div aria-live="polite" className="mx-auto max-w-lg space-y-5 rounded-md border border-[#B27C3A] bg-white p-8 text-center text-[#4A2C13]">
+          <Suspense fallback={null}><Receipt /></Suspense>
         </div>
       </main>
       <Footer />

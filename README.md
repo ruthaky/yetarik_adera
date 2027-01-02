@@ -4,7 +4,7 @@ Yetarik Adera is an English and Amharic memorial website honoring Ethiopian impe
 
 The application uses the Next.js App Router with React and TypeScript. Content lives in the repository. Next.js route handlers connect the browser to Chapa and Resend. A separate Stripe Payment Link handles USD donations.
 
-**Before using live services**, review the [release checklist](docs/operations.md#before-a-live-release). The source includes a Resend credential that should be revoked and a third-party test callback for Chapa. Neither is needed to browse the site locally.
+**Before using live services**, review the [release checklist](docs/operations.md#before-a-live-release). The source includes a Resend credential that should be revoked. No provider credentials are needed to browse the site locally.
 
 ## Run locally
 

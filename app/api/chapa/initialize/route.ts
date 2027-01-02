@@ -12,7 +12,8 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const lang = typeof body.lang === "string" && body.lang.trim() ? body.lang.trim() : "en";
+    const lang = body.lang === "am" ? "am" : "en";
+    const txRef = `tx-${crypto.randomUUID()}`;
     const origin = new URL(req.url).origin;
     const baseUrl = (process.env.NEXT_PUBLIC_BASE_URL || origin).replace(/\/$/, "");
 
@@ -26,9 +27,8 @@ export async function POST(req: Request) {
         amount: body.amount,
         currency: "ETB",
         phone_number: body.phone_number,
-        tx_ref: `tx-${Date.now()}`,
-        callback_url: "https://webhook.site/077164d6-29cb-40df-ba29-8a00e59a7e60",
-        return_url: `${baseUrl}/${lang}/donate/receipt`,
+        tx_ref: txRef,
+        return_url: `${baseUrl}/${lang}/donate/receipt?tx_ref=${txRef}`,
         "customization[title]": "Donation Payment",
         "customization[description]": "Thank you for supporting our cause",
       }),
@@ -43,7 +43,7 @@ export async function POST(req: Request) {
       );
     }
 
-    return NextResponse.json(data);
+    return NextResponse.json({ ...data, tx_ref: txRef });
   } catch (error: unknown) {
     console.error("Server Error:", error);
     return NextResponse.json(

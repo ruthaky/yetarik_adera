@@ -49,7 +49,7 @@ export default function Navbar() {
   const handleLanguageChange = (locale: string) => {
     const segments = pathname.split("/");
     segments[1] = locale;
-    router.push(segments.join("/"));
+    router.push(segments.join("/") + window.location.search);
   };
 
   const handleLinkClick = (path: string) => {
